@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MY NAME'S NOT BEEF!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Fallback auto-redirect if JS is disabled -->
+  <meta http-equiv="refresh" content="10;url=https://eselagas.github.io/EBF%20Editor/">
+  <style>
+    :root {
+      --bg: #f7f7f7;
+      --fg: #222;
+      --accent: #b22222;
+      --link: #007acc;
+      --link-h: #005ea0;
+      --muted: #666;
+      --chip: #111;
+      --chip-bg: #ffe08a;
+      --toast-bg: rgba(0,0,0,0.85);
+      --ok: #2e7d32;
+      --warn: #b22222;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+      padding: 2rem;
+    }
+    .card {
+      max-width: 720px;
+      width: 100%;
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 12px;
+      padding: 1.5rem 1.25rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+      text-align: center;
+    }
+    h1 {
+      color: var(--accent);
+      font-size: 1.8rem;
+      line-height: 1.25;
+      margin: 0 0 0.75rem 0;
+    }
+    p { margin: 0.6rem 0; font-size: 1.05rem; }
+    .muted { color: var(--muted); }
+    .cta {
+      display: inline-block;
+      margin-top: 1rem;
+      text-decoration: none;
+      background: var(--link);
+      color: #fff;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      transition: background 160ms ease;
+    }
+    .cta:hover { background: var(--link-h); }
+    .row {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; align-items: center;
+      margin-top: 0.75rem;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: var(--chip-bg);
+      color: var(--chip);
+      padding: 0.35rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border: 1px solid #ffd36b;
+    }
+    .meter {
+      --w: 160px;
+      width: var(--w); height: 12px;
+      background: #eee; border-radius: 999px; overflow: hidden; border: 1px solid #e2e2e2;
+    }
+    .meter > span {
+      display: block; height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ff6b6b, #ffd36b);
+      transition: width 300ms ease;
+    }
+    .note { font-size: 0.95rem; }
+    .cd { font-weight: 600; }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%) translateY(20px);
+      bottom: 18px;
+      background: var(--toast-bg); color: #fff;
+      padding: 0.6rem 0.9rem; border-radius: 10px;
+      font-size: 0.95rem; opacity: 0; pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    .toast.show {
+      opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0);
+    }
+    .subtle { font-size: 0.9rem; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) {
+      .meter > span, .toast { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Eric, if this is you (or Arush) I will find you... I am not blind.</h1>
+    <p id="q" class="note"></p>
+
+    <div class="row">
+      <span class="chip" id="visitsChip">🥸 Sneak Attempts: <span id="visitsCount">1</span></span>
+      <div class="meter" aria-hidden="true"><span id="visitsBar"></span></div>
+    </div>
+    <p id="visitsLine" class="subtle">First time? How wholesome.</p>
+
+    <p id="cd" class="cd" aria-live="polite">You will be redirected in 10 seconds.</p>
+    <a class="cta" href="https://eselagas.github.io/EBF%20Editor/">Click here to redirect yourself instead</a>
+
+    <p class="subtle" style="margin-top:0.5rem">Psst… attempts to right‑click or peek at the code are, respectfully, not allowed.</p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Not allowed</div>
+
+  <noscript>
+    <div style="margin-top:1rem;text-align:center;color:#555;">
+      JavaScript is off, so you will be redirected automatically in 10 seconds.
+    </div>
+  </noscript>
+
+  <script>
+  (function () {
+    const TARGET = "https://eselagas.github.io/EBF%20Editor/";
+
+    const cdEl = document.getElementById("cd");
+    const titleEl = document.getElementById("title");
+    const qEl = document.getElementById("q");
+    const toastEl = document.getElementById("toast");
+    const visitsCountEl = document.getElementById("visitsCount");
+    const visitsBarEl = document.getElementById("visitsBar");
+    const visitsLineEl = document.getElementById("visitsLine");
+
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg || "Not allowed";
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1200);
+    }
+
+    function incrementVisitCounter() {
+      const key = "visitCount";
+      let count = parseInt(localStorage.getItem(key), 10) || 0;
+      count++;
+      localStorage.setItem(key, String(count));
+      return count;
+    }
+
+    const visitMessages = {
+      1: "First time? How wholesome.",
+      2: "You liked it enough to come back. Intriguing.",
+      3: "Okay… now I’m starting to think you enjoy this.",
+      4: "Four times? That’s commitment — or boredom.",
+      5: "Halfway to double digits. Proud?",
+      6: "Six visits. The algorithm is now 12% suspicious.",
+      7: "Seven visits? Are you stalking me?",
+      8: "Eight visits. That’s an infinite symbol sideways… spooky.",
+      9: "Nine visits. You’ve unlocked the ‘Mild Obsession’ badge.",
+      10: "TEN. That’s it, you’re on the watchlist.",
+      11: "Eleven visits. Stranger Things reference loading…",
+      12: "Twelve visits. Do you have a loyalty card?",
+      13: "Thirteen visits — unlucky for some… maybe for you.",
+      14: "Fourteen. You’re basically part of the furniture now.",
+      15: "Fifteen visits. Your family is concerned.",
+      16: "Sixteen visits — sweet for some, questionable for you.",
+      17: "Seventeen visits. I’m flattered. Also scared.",
+      18: "Eighteen visits. Legal adult in visits now.",
+      19: "Nineteen visits — almost at the 20 club.",
+      20: "TWENTY. Platinum tier. No rewards, though."
+    };
+
+    const beyondMessages = [
+      "You keep coming back. I admire your chaos.",
+      "At this point, you should start paying rent here.",
+      "The more you visit, the stronger I get.",
+      "You can’t quit me now. I’m your homepage.",
+      "This is fine. Totally fine. Keep visiting.",
+      "Some say the 42nd visit unlocks the secrets of the universe.",
+      "At 99 visits, I print your name on a T‑shirt. (Not really.)"
+    ];
+
+    function visitsMessage(n) {
+      if (visitMessages[n]) return visitMessages[n];
+      const idx = n % beyondMessages.length;
+      return beyondMessages[idx];
+    }
+
+    function updateVisitsUI(n) {
+      visitsCountEl.textContent = String(n);
+      const pct = Math.min(100, (n % 10) * 10 || 100);
+      visitsBarEl.style.width = pct + "%";
+      visitsLineEl.textContent = visitsMessage(n);
+    }
+
+    const visits = incrementVisitCounter();
+    updateVisitsUI(visits);
+
+    try {
+      const accRaw = localStorage.getItem("accountDetails");
+      const acc = accRaw ? JSON.parse(accRaw) : null;
+      if (acc && (acc.name || acc.username)) {
+        titleEl.textContent = `${acc.name || acc.username}, I can see you there. I'm not blind!`;
+        qEl.textContent = `I know your password so don't try anything!`;
+      }
+    } catch {}
+
+    let seconds = 10;
+    cdEl.textContent = `You will be redirected in ${seconds} seconds.`;
+    const countdown = setInterval(() => {
+      seconds--;
+      if (seconds > 0) {
+        cdEl.textContent = `You will be redirected in ${seconds} second${seconds === 1 ? "" : "s"}.`;
+      } else {
+        clearInterval(countdown);
+        cdEl.textContent = "Redirecting…";
+        location.href = TARGET;
+      }
+    }, 1000);
+
+    const blockedCombos = (e) => {
+      const k = e.key?.toUpperCase();
+      const ctrlOrMeta = e.ctrlKey || e.metaKey;
+      const shift = e.shiftKey;
+      if (k === "F12") return true;
+      if (ctrlOrMeta && shift && ["I", "J", "C"].includes(k)) return true;
+      if (ctrlOrMeta && k === "U") return true;
+      return false;
+    };
+
+    document.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      showToast("Not allowed");
+    }, { capture: true });
+
+    document.addEventListener("keydown", (e) => {
+      if (blockedCombos(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        showToast("Not allowed");
+      }
+    }, { capture: true });
+
+  })();
+</script>
+</body>
+</html>
